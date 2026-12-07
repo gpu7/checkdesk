@@ -149,11 +149,11 @@ def faq_pairs(body):
 
 def breadcrumbs(meta, h1, url):
     """Home > optional parent (meta "parent": {"name", "path"}) > this page."""
-    items = [{"@type": "ListItem", "position": 1, "name": "Home", "item": BASE}]
+    items = [{"@type": "ListItem", "position": 1, "name": "Home", "item": {"@id": BASE, "name": "Home"}}]
     parent = meta.get("parent")
     if parent:
-        items.append({"@type": "ListItem", "position": 2, "name": parent["name"], "item": BASE + parent["path"].lstrip("/")})
-    items.append({"@type": "ListItem", "position": len(items) + 1, "name": h1, "item": url})
+        items.append({"@type": "ListItem", "position": 2, "name": parent["name"], "item": {"@id": BASE + parent["path"].lstrip("/"), "name": parent["name"]}})
+    items.append({"@type": "ListItem", "position": len(items) + 1, "name": h1, "item": {"@id": url, "name": h1}})
     return {"@type": "BreadcrumbList", "itemListElement": items}
 
 
@@ -204,6 +204,24 @@ def jsonld(meta, body, url, lastmod):
     return f'<script type="application/ld+json">\n{data}\n</script>\n'
 
 
+# Thin-page rule (Dec 7, 2026 recovery plan): the /<city>/money-orders/ and /<city>/after-hours/ subpages of a
+# USPS-only city with NOINDEX_MAX_OFFICES or fewer listed offices mostly repeat the city hub, so they get
+# <meta name="robots" content="noindex, follow"> and stay out of sitemap.xml. They stay live and linked.
+# Hubs are never noindexed. "Listed" means the public rows that directory.py shows (same count the pages print).
+NOINDEX_MAX_OFFICES = 3
+NOINDEX_SUBPAGES = ("money-orders", "after-hours")
+
+
+def thin_usps_subpage(path):
+    parts = [x for x in path.strip("/").split("/") if x]
+    if len(parts) != 2 or parts[1] not in NOINDEX_SUBPAGES:
+        return False
+    if not (ROOT.parent / "data" / "locations" / f"{parts[0]}.csv").is_file():
+        return False
+    rows = DIRECTORY.rows(parts[0])
+    return bool(rows) and len(rows) <= NOINDEX_MAX_OFFICES and all("usps" in r["brand"] for r in rows)
+
+
 def page_path(page):
     rel = page.relative_to(SRC / "pages").with_suffix("")
     if str(rel) == "index":
@@ -224,6 +242,7 @@ if static.exists():
 DIRECTORY = Directory(ROOT.parent, ROOT)
 STATELINKS = statelinks.load(SRC / "pages" / "cities.html")
 pages = []
+NOINDEXED = []
 for page in sorted((SRC / "pages").rglob("*.html")):
     raw = page.read_text()
     m = re.match(r"\s*<!--meta\s*(\{.*?\})\s*-->", raw, re.S)
@@ -237,6 +256,9 @@ for page in sorted((SRC / "pages").rglob("*.html")):
     title = meta["title"]
     if len(title) > 60:
         raise SystemExit(f"title is {len(title)} characters (max 60) on {path or '/'}: {title!r}")
+    if not meta.get("noindex") and thin_usps_subpage(path):
+        meta["noindex"] = True
+        NOINDEXED.append(path)
     pages.append((path, meta, body))
 
 NAV_KEYS = ("denver", "cities", "guides", "about", "disclosure", "privacy")
@@ -247,6 +269,7 @@ for path, meta, body in pages:
     url, lastmod = BASE + path, meta.get("lastmod", cfg["default_lastmod"])
     html = (layout.replace("{{title}}", meta["title"])
             .replace("{{description}}", attr(meta["description"]))
+            .replace("{{robots}}", '<meta name="robots" content="noindex, follow">\n' if meta.get("noindex") else "")
             .replace("{{canonical}}", url)
             .replace("{{social}}", social_tags(meta, url))
             .replace("{{jsonld}}", jsonld(meta, body, url, lastmod)))
@@ -311,6 +334,7 @@ if not llms_src.is_file():
     raise SystemExit("missing src/static/llms.txt (copied to the site root for AI crawlers)")
 if not (OUT / "llms.txt").is_file():
     raise SystemExit("llms.txt was not copied to the site root")
+print(f"noindexed {len(NOINDEXED)} thin USPS-only subpages (kept out of sitemap.xml)")
 print(f"built sitemap.xml ({len(urls)} urls) and robots.txt, copied llms.txt, base {BASE}")
 for w in DIRECTORY.warnings:
     print(w)
