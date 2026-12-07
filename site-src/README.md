@@ -28,6 +28,10 @@ python3 site-src/tools/test_links.py
 
 That audit checks that every internal `href` and `src` resolves, every indexable page has a self-referencing `https://checkdesk.us/...` canonical with a trailing slash and a matching `og:url`, FAQPage JSON-LD matches the visible question `<details>` blocks, titles are 60 characters or fewer, and the same-state city links are present and connected. Meta descriptions outside 140–160 characters are reported as warnings only.
 
+## Thin-page noindex rule
+
+`build.py` adds `<meta name="robots" content="noindex, follow">` to the `/<city>/money-orders/` and `/<city>/after-hours/` subpages of any USPS-only city with 3 or fewer listed offices (public rows from `directory.py`), and leaves them out of `sitemap.xml`. The pages stay live and linked from their hubs and the city lists. City hubs, guides, and every other page stay indexed. The build prints how many pages it noindexed. Change `NOINDEX_MAX_OFFICES` in `build.py` to move the threshold. A page can also opt out of indexing with `"noindex": true` in its meta block.
+
 ## Layout
 
 ```
