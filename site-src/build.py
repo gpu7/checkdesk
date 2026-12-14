@@ -267,6 +267,24 @@ for path, meta, body in pages:
     dest = OUT / path / "index.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     url, lastmod = BASE + path, meta.get("lastmod", cfg["default_lastmod"])
+    if meta.get("redirect"):
+        # Moved page. S3 + CloudFront here has no server-side redirect rule, so this is a stub: meta refresh,
+        # canonical to the target, noindex, and a visible link. It is left out of sitemap.xml (noindex required).
+        if not meta.get("noindex"):
+            raise SystemExit(f"redirect page must set noindex: {path}")
+        target = meta["redirect"]
+        if not target.startswith(BASE):
+            raise SystemExit(f"redirect target must be on {BASE}: {target}")
+        dest.write_text(
+            '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+            f'<title>{htmlmod.escape(meta["title"])}</title>\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+            f'<meta http-equiv="refresh" content="0; url={attr(target)}">\n'
+            f'<link rel="canonical" href="{attr(target)}">\n'
+            '<meta name="robots" content="noindex, follow">\n'
+            f'</head>\n<body>\n{body}\n<p class="small">{DISCLAIMER_SENTENCE}</p>\n</body>\n</html>\n')
+        print("built redirect stub", dest.relative_to(OUT))
+        continue
     html = (layout.replace("{{title}}", meta["title"])
             .replace("{{description}}", attr(meta["description"]))
             .replace("{{robots}}", '<meta name="robots" content="noindex, follow">\n' if meta.get("noindex") else "")

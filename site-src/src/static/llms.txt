@@ -43,7 +43,6 @@ Prepaid reload is a service Check Desk records when an official source names it.
 - [All guides](https://checkdesk.us/guides/)
 - [Money order fees and limits](https://checkdesk.us/guides/money-orders/)
 - [Check-cashing fees](https://checkdesk.us/guides/check-cashing-fees/)
-- [ACE Cash Express check-cashing policy](https://checkdesk.us/providers/ace-cash-express/): official check-cashing wording only. ACE stores are not listed on city pages.
 
 ## How listings are verified
 
@@ -55,7 +54,7 @@ Prepaid reload is a service Check Desk records when an official source names it.
 
 ## What this site does not list
 
-Check Desk does not list payday lenders, title lenders, or stores whose chain also offers payday or title loans, including ACE Cash Express. The ACE policy page above covers official check-cashing wording only; it does not list stores or describe loans.
+Check Desk does not list payday lenders, title lenders, or stores whose chain also offers payday or title loans, including ACE Cash Express. The check-cashing fees guide above cites ACE's own pages for this.
 
 ## Disclaimer
 
