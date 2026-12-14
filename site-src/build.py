@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from directory import Directory  # data-driven location tables and counts (see directory.py)
 import statelinks  # same-state city links on city index pages (see statelinks.py)
+import hub  # national money-order guide blocks (see hub.py)
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parent
@@ -241,6 +242,7 @@ if static.exists():
 
 DIRECTORY = Directory(ROOT.parent, ROOT)
 STATELINKS = statelinks.load(SRC / "pages" / "cities.html")
+HUB = hub.Hub(DIRECTORY, STATELINKS, SRC / "pages", ROOT.parent, thin_usps_subpage)
 pages = []
 NOINDEXED = []
 for page in sorted((SRC / "pages").rglob("*.html")):
@@ -253,6 +255,7 @@ for page in sorted((SRC / "pages").rglob("*.html")):
     path = page_path(page)
     body = DIRECTORY.expand(body, meta.get("lastmod", cfg["default_lastmod"]), path or "/")
     body = STATELINKS.inject(path or "/", body)
+    body = HUB.expand(body)
     title = meta["title"]
     if len(title) > 60:
         raise SystemExit(f"title is {len(title)} characters (max 60) on {path or '/'}: {title!r}")
